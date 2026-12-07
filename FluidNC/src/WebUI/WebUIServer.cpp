@@ -286,6 +286,7 @@ namespace WebUI {
 
     EnumSetting *http_enable, *http_block_during_motion;
     IntSetting*  http_port;
+    StringSetting* http_cors_origin;
 
     WebUI_Server::~WebUI_Server() {
         deinit();
@@ -294,6 +295,8 @@ namespace WebUI {
     void WebUI_Server::init() {
         http_port   = new IntSetting("HTTP Port", WEBSET, WA, "ESP121", "HTTP/Port", DEFAULT_HTTP_PORT, MIN_HTTP_PORT, MAX_HTTP_PORT);
         http_enable = new EnumSetting("HTTP Enable", WEBSET, WA, "ESP120", "HTTP/Enable", DEFAULT_HTTP_STATE, &onoffOptions);
+        // Empty (the default) keeps the stock behavior: no CORS header is sent.
+        http_cors_origin = new StringSetting("Origin allowed to read HTTP responses (CORS)", WEBSET, WA, NULL, "HTTP/CORSOrigin", "", 0, 100);
         http_block_during_motion = new EnumSetting("Block serving HTTP content during motion",
                                                    WEBSET,
                                                    WA,
@@ -312,6 +315,17 @@ namespace WebUI {
 
         //create instance
         _webserver    = new AsyncWebServer(_port);
+
+        // $HTTP/CORSOrigin: let a web app served from that origin (for example an
+        // https page using the browser's Local Network Access permission) read the
+        // responses of /command, /upload and /files.  It is added once, to every
+        // response; changing the setting takes effect after a restart.
+        static bool corsHeaderAdded = false;
+        const char* corsOrigin      = http_cors_origin->get();
+        if (!corsHeaderAdded && corsOrigin && *corsOrigin) {
+            DefaultHeaders::Instance().addHeader("Access-Control-Allow-Origin", corsOrigin);
+            corsHeaderAdded = true;
+        }
         _headerFilter = new AsyncHeaderFreeMiddleware();
 
         //here the list of headers to be recorded
