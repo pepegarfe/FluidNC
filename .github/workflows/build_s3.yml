@@ -1,0 +1,27 @@
+name: Build wifi_s3 (cors-origin branch)
+on:
+  push:
+    branches: [cors-origin]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install PlatformIO
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Build wifi_s3
+        run: pio run -e wifi_s3
+      - name: Upload firmware
+        uses: actions/upload-artifact@v7
+        with:
+          name: wifi_s3_firmware
+          path: |
+            .pio/build/wifi_s3/firmware.*
+            .pio/build/wifi_s3/partitions.bin
+            .pio/build/wifi_s3/bootloader.bin
