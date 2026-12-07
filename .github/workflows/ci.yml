@@ -63,7 +63,6 @@ jobs:
         # - wifibt
         # - debug
         pio_env_variant:
-          - ""
           - "_s3"
     runs-on: ${{ matrix.os }}
     steps:
